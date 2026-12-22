@@ -1,60 +1,44 @@
-name: Build Debug APK
+name: Build and Release APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platforms & licenses
+          java-version: '17'
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Setup Gradle
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Build Debug APK
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
         working-directory: android
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          if [ -x ./gradlew ]; then
-            ./gradlew assembleDebug --stacktrace --no-daemon
-          else
-            gradle assembleDebug --stacktrace --no-daemon
-          fi
-
-      - name: Upload Debug APK artifact
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: dsl-effect-camera-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: ignore
-
-      - name: Publish APK to rolling release
+          if-no-files-found: error
+      - name: Publish rolling APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-dsl-apk
-          name: DSL Latest Debug APK
-          make_latest: "false"
+          name: DSL Effect Camera - Latest APK
+          make_latest: false
           files: android/app/build/outputs/apk/debug/*.apk
