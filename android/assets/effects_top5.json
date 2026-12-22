@@ -1,0 +1,40 @@
+{
+  "pack": "top-5-starter",
+  "effects": [
+    {
+      "id": "SUNLIGHT_GOLDEN",
+      "kind": "SHADER",
+      "anchor": "NONE",
+      "asset": null,
+      "notes": "Warm golden-hour sunlight glow + subtle sun rays"
+    },
+    {
+      "id": "FROG_HAT",
+      "kind": "FACE_OVERLAY",
+      "anchor": "FOREHEAD_HAT",
+      "asset": "overlays/frog_hat.png",
+      "notes": "Frog hat / brow perch above the eyes"
+    },
+    {
+      "id": "CAT_EARS_WHISKERS",
+      "kind": "FACE_OVERLAY",
+      "anchor": "FULL_FACE",
+      "asset": "overlays/cat_ears_whiskers.png",
+      "notes": "Cat ears + whiskers aligned to face box and roll"
+    },
+    {
+      "id": "MONKEY_MASK",
+      "kind": "FACE_OVERLAY",
+      "anchor": "FULL_FACE",
+      "asset": "overlays/monkey_mask.png",
+      "notes": "Monkey face mask / morph overlay"
+    },
+    {
+      "id": "HEART_GLASSES",
+      "kind": "FACE_OVERLAY",
+      "anchor": "EYES",
+      "asset": "overlays/heart_glasses.png",
+      "notes": "Heart-shaped glasses anchored on eye line"
+    }
+  ]
+}

@@ -1,10 +1,30 @@
 package com.bibgg.dsleffect.camera
 
-enum class CameraEffect(val modeId: Int) {
-    NONE(0),
-    PLEASANT_GLOW(1),
-    SUNLIGHT_GOLDEN(2),
-    SUNLIGHT_RAYS(3)
+enum class EffectKind {
+    SHADER,
+    FACE_OVERLAY
+}
+
+enum class FaceAnchor {
+    NONE,
+    FULL_FACE,
+    FOREHEAD_HAT,
+    EYES,
+    NOSE_CHEEKS
+}
+
+enum class CameraEffect(
+    val modeId: Int,
+    val kind: EffectKind,
+    val anchor: FaceAnchor,
+    val assetName: String?
+) {
+    NONE(0, EffectKind.SHADER, FaceAnchor.NONE, null),
+    SUNLIGHT_GOLDEN(1, EffectKind.SHADER, FaceAnchor.NONE, null),
+    FROG_HAT(2, EffectKind.FACE_OVERLAY, FaceAnchor.FOREHEAD_HAT, "overlays/frog_hat.png"),
+    CAT_EARS_WHISKERS(3, EffectKind.FACE_OVERLAY, FaceAnchor.FULL_FACE, "overlays/cat_ears_whiskers.png"),
+    MONKEY_MASK(4, EffectKind.FACE_OVERLAY, FaceAnchor.FULL_FACE, "overlays/monkey_mask.png"),
+    HEART_GLASSES(5, EffectKind.FACE_OVERLAY, FaceAnchor.EYES, "overlays/heart_glasses.png")
 }
 
 data class EffectParams(
@@ -17,6 +37,14 @@ data class EffectParams(
 )
 
 object EffectDsl {
+    fun topFivePresets(): List<CameraEffect> = listOf(
+        CameraEffect.SUNLIGHT_GOLDEN,
+        CameraEffect.FROG_HAT,
+        CameraEffect.CAT_EARS_WHISKERS,
+        CameraEffect.MONKEY_MASK,
+        CameraEffect.HEART_GLASSES
+    )
+
     fun resolveParams(
         effect: CameraEffect,
         intensity: Float,
@@ -34,28 +62,44 @@ object EffectDsl {
                 sunY = 0.15f,
                 isFrontCamera = isFrontCamera
             )
-            CameraEffect.PLEASANT_GLOW -> EffectParams(
-                effect = effect,
-                intensity = clampedIntensity,
-                rayStrength = 0.08f,
-                sunX = mirroredSunX,
-                sunY = 0.20f,
-                isFrontCamera = isFrontCamera
-            )
             CameraEffect.SUNLIGHT_GOLDEN -> EffectParams(
                 effect = effect,
                 intensity = clampedIntensity,
-                rayStrength = 0.25f,
+                rayStrength = 0.30f,
                 sunX = mirroredSunX,
                 sunY = 0.15f,
                 isFrontCamera = isFrontCamera
             )
-            CameraEffect.SUNLIGHT_RAYS -> EffectParams(
+            CameraEffect.FROG_HAT -> EffectParams(
                 effect = effect,
                 intensity = clampedIntensity,
-                rayStrength = 0.65f,
+                rayStrength = 0.12f,
                 sunX = mirroredSunX,
-                sunY = 0.12f,
+                sunY = 0.14f,
+                isFrontCamera = isFrontCamera
+            )
+            CameraEffect.CAT_EARS_WHISKERS -> EffectParams(
+                effect = effect,
+                intensity = clampedIntensity,
+                rayStrength = 0.15f,
+                sunX = mirroredSunX,
+                sunY = 0.18f,
+                isFrontCamera = isFrontCamera
+            )
+            CameraEffect.MONKEY_MASK -> EffectParams(
+                effect = effect,
+                intensity = clampedIntensity,
+                rayStrength = 0.05f,
+                sunX = mirroredSunX,
+                sunY = 0.20f,
+                isFrontCamera = isFrontCamera
+            )
+            CameraEffect.HEART_GLASSES -> EffectParams(
+                effect = effect,
+                intensity = clampedIntensity,
+                rayStrength = 0.22f,
+                sunX = mirroredSunX,
+                sunY = 0.16f,
                 isFrontCamera = isFrontCamera
             )
         }
