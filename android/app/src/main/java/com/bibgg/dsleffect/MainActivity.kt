@@ -40,8 +40,8 @@ class MainActivity : ComponentActivity() {
     private var useFront = true
     private var cameraSurface: Surface? = null
     private var cameraTexture: SurfaceTexture? = null
-    private var selectedMode = 1
-    private var intensity = 0.72f
+    private var selectedMode = 0
+    private var intensity = 0.78f
     private var sunX = 0.18f
     private var sunY = 0.18f
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.rgb(18, 20, 27))
         }
         effectLabel = TextView(this).apply {
-            text = "MIXING LIGHT"; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            text = "IPHONE CLEAR"; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             textSize = 14f; setPadding(4, 4, 4, 6)
         }
         panel.addView(effectLabel)
@@ -109,9 +109,11 @@ class MainActivity : ComponentActivity() {
         val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val effects = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val presets = listOf(
+            Triple("iPhone Clear", 0, 0.78f),
             Triple("Mixing Light", 1, 0.72f),
             Triple("Sunlight", 2, 0.82f),
-            Triple("Soft Bloom", 3, 0.58f)
+            Triple("Soft Bloom", 3, 0.58f),
+            Triple("Monkey Max", 4, 0.88f)
         )
         presets.forEach { preset ->
             effects.addView(Button(this).apply {
@@ -128,7 +130,7 @@ class MainActivity : ComponentActivity() {
         panel.addView(scroll)
 
         val hint = TextView(this).apply {
-            text = "Sunlight चुनें और सूरज को स्क्रीन पर उँगली से कहीं भी खिसकाएँ"
+            text = "Monkey Max = face center में बंदर mask | Sunlight = उँगली से सूरज खिसकाओ | iPhone Clear = साफ sharp photo"
             setTextColor(Color.LTGRAY); textSize = 11f; gravity = Gravity.CENTER
             setPadding(4, 2, 4, 5)
         }
@@ -137,7 +139,7 @@ class MainActivity : ComponentActivity() {
         val strengthRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         strengthRow.addView(TextView(this).apply { text = "Strength"; setTextColor(Color.WHITE) })
         strengthRow.addView(SeekBar(this).apply {
-            max = 100; progress = 72
+            max = 100; progress = 78
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     intensity = progress / 100f; applyEffect()
@@ -165,7 +167,8 @@ class MainActivity : ComponentActivity() {
 
     private fun applyEffect() {
         renderer.effectParams = EffectParams(
-            effect = com.bibgg.dsleffect.camera.CameraEffect.SUNLIGHT_GOLDEN,
+            effect = if (selectedMode == 4) com.bibgg.dsleffect.camera.CameraEffect.MONKEY_MASK
+                     else com.bibgg.dsleffect.camera.CameraEffect.SUNLIGHT_GOLDEN,
             intensity = intensity,
             rayStrength = if (selectedMode == 2) 0.9f else 0.32f,
             sunX = if (useFront) 1f - sunX else sunX,
@@ -224,9 +227,10 @@ class MainActivity : ComponentActivity() {
         try {
             val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Gallery destination unavailable")
-            contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            // Near-lossless JPEG for clearer saved photos (iPhone-like output feel)
+            contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 98, it) }
                 ?: throw IllegalStateException("Could not write photo")
-            Toast.makeText(this, "Effect photo saved to Gallery", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Photo saved (clear quality)", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Photo save failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
         } finally { bitmap.recycle() }
