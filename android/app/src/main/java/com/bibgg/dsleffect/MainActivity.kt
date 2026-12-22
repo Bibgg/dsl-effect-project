@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var provider: ProcessCameraProvider? = null
     private var useFront = true
     private var cameraSurface: Surface? = null
+    private var cameraTexture: SurfaceTexture? = null
     private var selectedMode = 2
     private var intensity = 0.72f
     private var rayStrength = 0.55f
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun attachCameraSurface(texture: SurfaceTexture) {
+        cameraTexture = texture
         cameraSurface = Surface(texture)
         bindCamera()
     }
@@ -182,7 +184,7 @@ class MainActivity : ComponentActivity() {
             }
             val preview = Preview.Builder().build()
             preview.setSurfaceProvider(ContextCompat.getMainExecutor(this)) { request: SurfaceRequest ->
-                surface.setDefaultBufferSize(request.resolution.width, request.resolution.height)
+                cameraTexture?.setDefaultBufferSize(request.resolution.width, request.resolution.height)
                 request.provideSurface(surface, cameraExecutor) { }
             }
             cameraProvider.unbindAll()
