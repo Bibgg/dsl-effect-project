@@ -1,36 +1,85 @@
 #extension GL_OES_EGL_image_external : require
-precision mediump float;
+precision highp float;
 
 uniform samplerExternalOES uCamTexture;
 varying vec2 vTexCoord;
 
-uniform int uMode;          // 0: None, 1: Mixing Light, 2: Sunlight, 3: Soft Bloom
+uniform int uMode;          // 0: iPhone Clear, 1: Mixing Light, 2: Sunlight, 3: Soft Bloom, 4: Monkey Max
 uniform float uIntensity;
 uniform float uRayStrength;
-uniform vec2 uSunPos;        // normalized, draggable sunlight centre
+uniform vec2 uSunPos;
 uniform float uTime;
+
+// Mild iPhone-style clarity: natural contrast + clean highlights, no heavy cast.
+vec3 iphoneClear(vec3 col) {
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    // Soft S-curve contrast (keeps skin natural)
+    float c = smoothstep(0.05, 0.95, luma);
+    vec3 lifted = col * (0.94 + 0.14 * c) + vec3(0.018);
+    // Tiny local clarity feel via luma push on midtones
+    float mid = smoothstep(0.22, 0.78, luma);
+    lifted = mix(lifted, lifted * 1.04 + vec3(0.01), mid * 0.35);
+    // Gentle highlight roll-off like phone cameras
+    float hi = smoothstep(0.72, 0.98, luma);
+    lifted = mix(lifted, min(lifted, vec3(0.98)), hi * 0.25);
+    return clamp(lifted, 0.0, 1.0);
+}
+
+// Procedural Monkey Max mask centered on frame (works without face ML).
+vec3 monkeyMax(vec3 col, vec2 uv) {
+    vec2 faceC = vec2(0.50, 0.48);
+    vec2 faceR = vec2(0.30, 0.40);
+    vec2 p = (uv - faceC) / faceR;
+    float faceMask = 1.0 - smoothstep(0.82, 1.05, length(p * vec2(1.0, 1.12)));
+
+    // Ears
+    float earL = 1.0 - smoothstep(0.10, 0.20, length((uv - vec2(0.26, 0.30)) / vec2(0.14, 0.13)));
+    float earR = 1.0 - smoothstep(0.10, 0.20, length((uv - vec2(0.74, 0.30)) / vec2(0.14, 0.13)));
+    float ears = max(earL, earR);
+
+    // Muzzle (lighter oval)
+    vec2 muzzleP = (uv - vec2(0.50, 0.58)) / vec2(0.16, 0.12);
+    float muzzle = 1.0 - smoothstep(0.75, 1.05, length(muzzleP));
+
+    // Eyes
+    float eyeL = 1.0 - smoothstep(0.04, 0.09, length((uv - vec2(0.40, 0.44)) / vec2(0.07, 0.05)));
+    float eyeR = 1.0 - smoothstep(0.04, 0.09, length((uv - vec2(0.60, 0.44)) / vec2(0.07, 0.05)));
+    float eyes = max(eyeL, eyeR);
+
+    vec3 fur = vec3(0.45, 0.28, 0.14);
+    vec3 muzzleCol = vec3(0.92, 0.78, 0.58);
+    vec3 eyeDark = vec3(0.08, 0.05, 0.03);
+
+    vec3 outc = col;
+    outc = mix(outc, mix(outc, fur, 0.72), max(faceMask, ears) * 0.92);
+    outc = mix(outc, muzzleCol, muzzle * faceMask * 0.85);
+    outc = mix(outc, eyeDark, eyes * 0.95);
+    // Soft edge so it blends on photo
+    float edge = smoothstep(0.0, 0.35, faceMask + ears * 0.6);
+    return mix(col, outc, edge);
+}
 
 void main() {
     vec4 base = texture2D(uCamTexture, vTexCoord);
+    vec3 col = iphoneClear(base.rgb);
+
     if (uMode == 0 || uIntensity <= 0.001) {
-        gl_FragColor = base;
+        // iPhone Clear only
+        gl_FragColor = vec4(mix(base.rgb, col, max(uIntensity, 0.55)), base.a);
         return;
     }
 
-    vec3 col = base.rgb;
     vec2 delta = vTexCoord - uSunPos;
     float dist = length(delta);
     vec3 warm = vec3(1.0, 0.78, 0.52);
 
     if (uMode == 1) {
-        // Mixing Light: balanced warm/cool fill with gentle contrast lift.
         float luminance = dot(col, vec3(0.299, 0.587, 0.114));
         vec3 warmFill = col * vec3(1.10, 1.045, 0.94) + vec3(0.025, 0.012, 0.0);
         vec3 coolFill = col * vec3(0.96, 1.025, 1.10) + vec3(0.0, 0.008, 0.02);
         col = mix(coolFill, warmFill, smoothstep(0.18, 0.82, luminance));
         col += vec3(0.018) * (1.0 - abs(luminance - 0.5));
     } else if (uMode == 2) {
-        // Sunlight: the glow and rays follow the user-draggable sun position.
         float glow = 1.0 - smoothstep(0.02, 0.78, dist);
         float angle = atan(delta.y, delta.x);
         float rayPattern = 0.5 + 0.5 * cos(angle * 12.0 + uTime * 0.18);
@@ -39,13 +88,15 @@ void main() {
         col.r *= 1.0 + glow * 0.08;
         col.g *= 1.0 + glow * 0.035;
     } else if (uMode == 3) {
-        // Soft Bloom: restrained highlight bloom without a hard sun hotspot.
         float luminance = dot(col, vec3(0.299, 0.587, 0.114));
         float highlights = smoothstep(0.48, 0.96, luminance);
         float softLift = smoothstep(0.05, 0.95, luminance);
         col = mix(col, col * vec3(1.045, 1.025, 1.015) + vec3(0.035, 0.026, 0.02),
                   0.45 + 0.25 * softLift);
         col += vec3(1.0, 0.88, 0.72) * highlights * 0.10;
+    } else if (uMode == 4) {
+        // Monkey Max on clean base
+        col = monkeyMax(col, vTexCoord);
     }
 
     gl_FragColor = vec4(mix(base.rgb, clamp(col, 0.0, 1.0), uIntensity), base.a);
