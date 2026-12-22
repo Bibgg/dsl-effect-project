@@ -1,0 +1,39 @@
+name: Effect Camera CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate-dsl-effect-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON manifests
+        run: |
+          python3 - <<'EOF'
+          import json, pathlib
+          manifest = pathlib.Path("android/assets/effects_top5.json")
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+          assert "effects" in data and len(data["effects"]) == 5, "Expected 5 starter effects"
+          print("Validated effects_top5.json:", [e["id"] for e in data["effects"]])
+          EOF
+
+      - name: Validate AndroidManifest & shader files
+        run: |
+          test -f android/app/src/main/AndroidManifest.xml
+          grep -q "android.permission.CAMERA" android/app/src/main/AndroidManifest.xml
+          test -f android/shaders/passthrough_oes.vert
+          test -f android/shaders/sunlight_oes.frag
+          test -f android/camera/EffectCameraConfig.kt
+          test -f android/camera/SunlightEffectRenderer.kt
+          test -f android/camera/FaceOverlayCompositor.kt
+          test -f android/camera/CameraPermissionHelper.kt
+          echo "All core DSL Effect Camera files verified."
