@@ -40,12 +40,12 @@ class SunlightEffectRenderer(
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTextureId)
         GLES20.glTexParameteri(
             GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-            GLES20.glTexParameteri(0, 0) * 0 + GLES20.GL_TEXTURE_MIN_FILTER,
+            GLES20.GL_TEXTURE_MIN_FILTER,
             GLES20.GL_LINEAR
         )
         GLES20.glTexParameteri(
             GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
-            GLES20.glTexParameteri(0, 0) * 0 + GLES20.GL_TEXTURE_MAG_FILTER,
+            GLES20.GL_TEXTURE_MAG_FILTER,
             GLES20.GL_LINEAR
         )
 
