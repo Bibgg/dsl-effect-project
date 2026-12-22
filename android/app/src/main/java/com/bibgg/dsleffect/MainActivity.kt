@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.Surface
 import android.widget.Button
 import android.widget.HorizontalScrollView
@@ -39,9 +40,10 @@ class MainActivity : ComponentActivity() {
     private var useFront = true
     private var cameraSurface: Surface? = null
     private var cameraTexture: SurfaceTexture? = null
-    private var selectedMode = 2
+    private var selectedMode = 1
     private var intensity = 0.72f
-    private var rayStrength = 0.55f
+    private var sunX = 0.18f
+    private var sunY = 0.18f
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -77,6 +79,18 @@ class MainActivity : ComponentActivity() {
             preserveEGLContextOnPause = true
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            setOnTouchListener { view, event ->
+                if (selectedMode != 2) return@setOnTouchListener false
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                        sunX = (event.x / view.width.coerceAtLeast(1)).coerceIn(0.02f, 0.98f)
+                        sunY = (event.y / view.height.coerceAtLeast(1)).coerceIn(0.02f, 0.98f)
+                        applyEffect()
+                        true
+                    }
+                    else -> true
+                }
+            }
         }
         root.addView(title)
         root.addView(cameraLabel)
@@ -87,19 +101,17 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.rgb(18, 20, 27))
         }
         effectLabel = TextView(this).apply {
-            text = "SUNLIGHT GOLDEN"; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            text = "MIXING LIGHT"; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             textSize = 14f; setPadding(4, 4, 4, 6)
         }
         panel.addView(effectLabel)
+
         val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val effects = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val presets = listOf(
-            Triple("Natural", 0, 0.0f), Triple("Pleasant Glow", 1, 0.62f),
-            Triple("Sunlight", 2, 0.78f), Triple("Sun Rays", 3, 0.88f),
-            Triple("Golden Hour", 2, 1.0f), Triple("Warm Skin", 1, 0.82f),
-            Triple("Soft Bloom", 1, 0.48f), Triple("Sunset", 3, 0.72f),
-            Triple("Bright", 2, 0.58f), Triple("Dream Glow", 1, 0.95f),
-            Triple("Max Sunlight", 3, 1.0f)
+            Triple("Mixing Light", 1, 0.72f),
+            Triple("Sunlight", 2, 0.82f),
+            Triple("Soft Bloom", 3, 0.58f)
         )
         presets.forEach { preset ->
             effects.addView(Button(this).apply {
@@ -107,7 +119,6 @@ class MainActivity : ComponentActivity() {
                 setOnClickListener {
                     selectedMode = preset.second
                     intensity = preset.third
-                    rayStrength = if (preset.second == 3) 0.95f else 0.5f
                     effectLabel.text = preset.first.uppercase()
                     applyEffect()
                 }
@@ -115,6 +126,13 @@ class MainActivity : ComponentActivity() {
         }
         scroll.addView(effects)
         panel.addView(scroll)
+
+        val hint = TextView(this).apply {
+            text = "Sunlight चुनें और सूरज को स्क्रीन पर उँगली से कहीं भी खिसकाएँ"
+            setTextColor(Color.LTGRAY); textSize = 11f; gravity = Gravity.CENTER
+            setPadding(4, 2, 4, 5)
+        }
+        panel.addView(hint)
 
         val strengthRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         strengthRow.addView(TextView(this).apply { text = "Strength"; setTextColor(Color.WHITE) })
@@ -147,12 +165,11 @@ class MainActivity : ComponentActivity() {
 
     private fun applyEffect() {
         renderer.effectParams = EffectParams(
-            effect = if (selectedMode == 0) com.bibgg.dsleffect.camera.CameraEffect.NONE
-                     else com.bibgg.dsleffect.camera.CameraEffect.SUNLIGHT_GOLDEN,
+            effect = com.bibgg.dsleffect.camera.CameraEffect.SUNLIGHT_GOLDEN,
             intensity = intensity,
-            rayStrength = rayStrength,
-            sunX = if (useFront) 0.15f else 0.85f,
-            sunY = 0.15f,
+            rayStrength = if (selectedMode == 2) 0.9f else 0.32f,
+            sunX = if (useFront) 1f - sunX else sunX,
+            sunY = sunY,
             isFrontCamera = useFront
         )
         renderer.setShaderMode(selectedMode)
