@@ -17,7 +17,7 @@ class SunlightEffectRenderer(
     private val onPhotoCaptured: (Bitmap) -> Unit
 ) : GLSurfaceView.Renderer {
     @Volatile var effectParams: EffectParams = EffectParams()
-    @Volatile private var shaderMode: Int = 2
+    @Volatile private var shaderMode: Int = 0
     @Volatile private var captureRequested = false
     private var surfaceTexture: SurfaceTexture? = null
     private var oesTextureId = 0
@@ -27,7 +27,7 @@ class SunlightEffectRenderer(
     private val startTimeMs = System.currentTimeMillis()
     private val texMatrix = FloatArray(16)
 
-    fun setShaderMode(mode: Int) { shaderMode = mode.coerceIn(0, 3) }
+    fun setShaderMode(mode: Int) { shaderMode = mode.coerceIn(0, 4) }
     fun requestPhotoCapture() { captureRequested = true }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
